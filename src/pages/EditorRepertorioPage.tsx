@@ -3,14 +3,15 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { repo } from '../db';
 import { useBlocosModelo, useLastUsed, useSetlist, useSettings, useSongsByIds } from '../db/hooks';
 import type { Setlist, SetlistBloco, SetlistItem, Song } from '../db/types';
-import { AutoField, CorCelebracaoPicker, KeySelect, LiturgiaBadge, Modal, Stepper } from '../components/common';
+import { AutoField, CorCelebracaoPicker, KeySelect, LiturgiaBadge, LoadingState, Modal, Stepper } from '../components/common';
+import { IconChevronLeft, IconClose, IconCopy, IconPlay, IconPlus, IconShare } from '../components/Icons';
 import { SongPicker } from '../components/SongPicker';
 import { DragHandle, SortableList } from '../components/Sortable';
 import { ShareSheet } from '../components/ShareSheet';
 import { normalizeKey, transposeKey } from '../lib/chords';
 import { ddmm } from '../lib/format';
 import { isSongPendente, setlistLyricsText, setlistToText } from '../lib/display';
-import { liturgiaDaMissa } from '../lib/liturgia';
+import { COR_NOME, liturgiaDaMissa } from '../lib/liturgia';
 import { toast } from '../lib/ui';
 import { uid } from '../db/db';
 
@@ -27,7 +28,12 @@ export default function EditorRepertorioPage() {
   const [addBloco, setAddBloco] = useState(false);
   const [share, setShare] = useState(false);
 
-  if (setlist === undefined) return <main className="page" />;
+  if (setlist === undefined)
+    return (
+      <main className="page">
+        <LoadingState />
+      </main>
+    );
   if (setlist === null)
     return (
       <main className="page">
@@ -52,7 +58,7 @@ export default function EditorRepertorioPage() {
   const duplicar = async () => {
     const c = await repo.setlists.duplicate(s.id);
     if (c) {
-      toast('Repertório duplicado — agora é só trocar o que muda');
+      toast('Repertório duplicado');
       navigate(`/repertorio/${c.id}`);
     }
   };
@@ -67,7 +73,7 @@ export default function EditorRepertorioPage() {
     <main className="page editor">
       <header className="page-head">
         <Link to="/" className="btn btn-ghost btn-icon" aria-label="Voltar">
-          ‹
+          <IconChevronLeft size={22} />
         </Link>
         <h1 className="sr-only">Editar repertório</h1>
         <AutoField className="title-input" value={s.nome} onSave={(nome) => repo.setlists.update(s.id, { nome })} aria-label="Nome do repertório" />
@@ -82,24 +88,31 @@ export default function EditorRepertorioPage() {
           <span>Data</span>
           <input className="input" type="date" value={s.data} onChange={(e) => e.target.value && repo.setlists.update(s.id, { data: e.target.value })} />
         </label>
-        <div className="field">
-          <span>Cor da celebração (troque se for festa de padroeiro ou solenidade local)</span>
-          <CorCelebracaoPicker
-            corManual={s.corManual}
-            corCalculada={infoLit.corCalculada}
-            onChange={(corManual) => repo.setlists.update(s.id, { corManual })}
-          />
-        </div>
+        <details className="cor-details">
+          <summary>
+            Cor: {infoLit.manual ? 'Manual' : 'Automática'} ({COR_NOME[infoLit.cor]})
+          </summary>
+          <div className="cor-details-body">
+            <CorCelebracaoPicker
+              corManual={s.corManual}
+              corCalculada={infoLit.corCalculada}
+              onChange={(corManual) => repo.setlists.update(s.id, { corManual })}
+            />
+          </div>
+        </details>
       </section>
 
       <Link to={`/repertorio/${s.id}/tocar`} className="btn btn-primary btn-xl btn-block">
-        ▶ Tocar
+        <IconPlay size={18} />
+        Tocar
       </Link>
-      <div className="row row-wrap">
-        <button className="btn grow" onClick={() => setShare(true)}>
-          Compartilhar / PDF
+      <div className="row">
+        <button className="btn btn-small grow" onClick={() => setShare(true)}>
+          <IconShare size={16} />
+          Compartilhar
         </button>
-        <button className="btn grow" onClick={duplicar}>
+        <button className="btn btn-small grow" onClick={duplicar}>
+          <IconCopy size={16} />
           Duplicar
         </button>
       </div>
@@ -120,7 +133,8 @@ export default function EditorRepertorioPage() {
       </SortableList>
 
       <button className="btn btn-block btn-dashed" onClick={() => setAddBloco(true)}>
-        + Adicionar bloco
+        <IconPlus size={18} />
+        Adicionar bloco
       </button>
 
       {picker && <SongPicker blocoNome={picker.bloco.nome} tag={picker.bloco.tag} setlistId={s.id} onPick={pick} onClose={() => setPicker(null)} />}
@@ -161,41 +175,46 @@ function BlocoCard({
   const reorder = useCallback((l: SetlistItem[]) => repo.setlists.reorderItems(setlist.id, bloco.id, l.map((i) => i.id)), [setlist.id, bloco.id]);
 
   return (
-    <section className="card bloco-card" aria-label={`Bloco ${bloco.nome}`}>
+    <section className="bloco-section" aria-label={`Bloco ${bloco.nome}`}>
       <header className="bloco-head">
         {handle}
         <h2>{bloco.nome}</h2>
         <button className="btn btn-ghost btn-icon btn-small" onClick={onRemove} aria-label={`Remover bloco ${bloco.nome}`} title="Remover bloco deste repertório">
-          ✕
+          <IconClose size={18} />
         </button>
       </header>
       {itens.length > 0 && (
-        <SortableList items={itens} onReorder={reorder}>
-          {(item, h) => (
-            <ItemRow
-              setlistId={setlist.id}
-              item={item}
-              song={songs.get(item.songId)}
-              lastUsed={lastUsed?.get(item.songId)}
-              handle={itens.length > 1 ? <DragHandle handle={h} label="música" /> : null}
-              onReplace={() => onReplace(item.id)}
-            />
-          )}
-        </SortableList>
+        <div className="bloco-items">
+          <SortableList items={itens} onReorder={reorder}>
+            {(item, h) => (
+              <ItemRow
+                setlistId={setlist.id}
+                item={item}
+                song={songs.get(item.songId)}
+                lastUsed={lastUsed?.get(item.songId)}
+                handle={itens.length > 1 ? <DragHandle handle={h} label="música" /> : null}
+                onReplace={() => onReplace(item.id)}
+              />
+            )}
+          </SortableList>
+        </div>
       )}
       {itens.length === 0 && (
-        <AutoField
-          value={bloco.nota ?? ''}
-          onSave={(nota) => {
-            const novos = setlist.blocos.map((b) => (b.id === bloco.id ? { ...b, nota: nota.trim() || undefined } : b));
-            repo.setlists.setBlocos(setlist.id, novos);
-          }}
-          placeholder="Nota do bloco (ex.: Hino – tom D – a definir)"
-          aria-label={`Nota do bloco ${bloco.nome}`}
-        />
+        <div className="bloco-nota-wrap">
+          <AutoField
+            value={bloco.nota ?? ''}
+            onSave={(nota) => {
+              const novos = setlist.blocos.map((b) => (b.id === bloco.id ? { ...b, nota: nota.trim() || undefined } : b));
+              repo.setlists.setBlocos(setlist.id, novos);
+            }}
+            placeholder="Nota do bloco"
+            aria-label={`Nota do bloco ${bloco.nome}`}
+          />
+        </div>
       )}
-      <button className={`btn btn-block ${itens.length ? 'btn-ghost' : 'btn-dashed'}`} onClick={onAdd}>
-        {itens.length ? '+ Adicionar outra música' : '+ Escolher música'}
+      <button className={`btn btn-block btn-small ${itens.length ? 'btn-ghost' : 'btn-dashed'}`} onClick={onAdd}>
+        <IconPlus size={16} />
+        {itens.length ? 'Adicionar outra música' : 'Escolher música'}
       </button>
     </section>
   );
@@ -221,6 +240,10 @@ function ItemRow({
   if (!song) return null;
   const tom = normalizeKey(item.tomNoRepertorio);
   const pendente = isSongPendente(song, item.notas);
+  const metaParts: string[] = [];
+  if (item.capo > 0) metaParts.push(`capo ${item.capo}`);
+  if (item.notas) metaParts.push(item.notas);
+  else if (lastUsed) metaParts.push(`usada em ${ddmm(lastUsed)}`);
   return (
     <div className={`item-row ${aberto ? 'open' : ''}`}>
       <div className="item-summary">
@@ -230,10 +253,7 @@ function ItemRow({
             <strong>{song.titulo || '(sem título)'}</strong>
             {pendente && <span className="badge-pendente">Cifra pendente</span>}
           </span>
-          <small>
-            {item.capo > 0 ? `capo ${item.capo} · ` : ''}
-            {item.notas ? item.notas : lastUsed ? `última vez usada: ${ddmm(lastUsed)}` : 'toque para tom, capo e notas'}
-          </small>
+          {metaParts.length > 0 && <small>{metaParts.join(' · ')}</small>}
         </button>
         <span className="key-badge" title={`Tom original: ${normalizeKey(song.tomPadrao)}`}>
           {tom}
@@ -251,8 +271,8 @@ function ItemRow({
             </p>
           )}
           <label className="field">
-            <span>Notas (ex.: “Intro 2x D-A”, “repetir refrão no final”)</span>
-            <AutoField value={item.notas} onSave={(notas) => upd({ notas })} placeholder="Notas para esta missa" />
+            <span>Notas</span>
+            <AutoField value={item.notas} onSave={(notas) => upd({ notas })} placeholder="Ex.: Intro 2x D-A" />
           </label>
           <div className="row row-wrap">
             {pendente && (
@@ -313,12 +333,15 @@ function AddBlocoModal({ setlist, onClose }: { setlist: Setlist; onClose: () => 
       )}
       <h3 className="list-title">Bloco personalizado</h3>
       <div className="row">
-        <input className="input" placeholder="Ex.: Ação de graças" value={nome} onChange={(e) => setNome(e.target.value)} aria-label="Nome do bloco" />
+        <label htmlFor="novo-bloco-personalizado" className="sr-only">
+          Nome do bloco
+        </label>
+        <input id="novo-bloco-personalizado" className="input" placeholder="Ex.: Ação de graças" value={nome} onChange={(e) => setNome(e.target.value)} />
         <button className="btn btn-primary" disabled={!nome.trim()} onClick={() => add(nome.trim(), nome.trim())}>
           Adicionar
         </button>
       </div>
-      <p className="muted small">Para mudar o modelo usado em novos repertórios, vá em Ajustes → Modelo da missa.</p>
+      <p className="muted small">O modelo padrão fica em Ajustes.</p>
     </Modal>
   );
 }

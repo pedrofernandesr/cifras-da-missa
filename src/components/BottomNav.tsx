@@ -1,21 +1,20 @@
 import { NavLink } from 'react-router-dom';
+import { IconImport, IconLibrary, IconSetlists, IconSettings } from './Icons';
 
 const ITENS = [
-  { to: '/', label: 'Repertórios', icon: '♫', end: true },
-  { to: '/biblioteca', label: 'Biblioteca', icon: '▤', end: false },
-  { to: '/importar', label: 'Importar', icon: '⇩', end: false },
-  { to: '/config', label: 'Ajustes', icon: '⚙', end: false },
+  { to: '/', label: 'Repertórios', Icon: IconSetlists, end: true },
+  { to: '/biblioteca', label: 'Biblioteca', Icon: IconLibrary, end: false },
+  { to: '/importar', label: 'Importar', Icon: IconImport, end: false },
+  { to: '/config', label: 'Ajustes', Icon: IconSettings, end: false },
 ];
 
 export function BottomNav() {
   return (
     <nav className="bottom-nav" aria-label="Navegação principal">
-      {ITENS.map((i) => (
-        <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <span className="nav-icon" aria-hidden>
-            {i.icon}
-          </span>
-          <span>{i.label}</span>
+      {ITENS.map(({ to, label, Icon, end }) => (
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <Icon size={20} />
+          <span>{label}</span>
         </NavLink>
       ))}
     </nav>

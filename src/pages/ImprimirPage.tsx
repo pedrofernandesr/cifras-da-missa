@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useSetlist, useSettings, useSongsByIds } from '../db/hooks';
 import { ChordSheet } from '../components/ChordSheet';
+import { IconChevronLeft, IconPrint } from '../components/Icons';
 import { displayInfo, resumoLiturgico } from '../lib/display';
 import { ddmmyyyy, diaSemana } from '../lib/format';
 import { normalizeKey, transposeKey } from '../lib/chords';
@@ -36,22 +37,24 @@ export default function ImprimirPage() {
   return (
     <div className="print-page">
       <header className="no-print print-bar">
-        <Link to={`/repertorio/${setlist.id}`} className="btn">
-          ‹ Voltar
+        <Link to={`/repertorio/${setlist.id}`} className="btn btn-small">
+          <IconChevronLeft size={18} />
+          Voltar
         </Link>
         <div className="chips">
-          <button className={`chip ${modo === 'lista' ? 'sel' : ''}`} onClick={() => setParams({ modo: 'lista' }, { replace: true })}>
+          <button className={`chip ${modo === 'lista' ? 'sel' : ''}`} aria-pressed={modo === 'lista'} onClick={() => setParams({ modo: 'lista' }, { replace: true })}>
             Lista
           </button>
-          <button className={`chip ${modo === 'cifras' ? 'sel' : ''}`} onClick={() => setParams({ modo: 'cifras' }, { replace: true })}>
+          <button className={`chip ${modo === 'cifras' ? 'sel' : ''}`} aria-pressed={modo === 'cifras'} onClick={() => setParams({ modo: 'cifras' }, { replace: true })}>
             Cifras
           </button>
-          <button className={`chip ${modo === 'letra' ? 'sel' : ''}`} onClick={() => setParams({ modo: 'letra' }, { replace: true })}>
-            Só letra
+          <button className={`chip ${modo === 'letra' ? 'sel' : ''}`} aria-pressed={modo === 'letra'} onClick={() => setParams({ modo: 'letra' }, { replace: true })}>
+            Letra
           </button>
         </div>
-        <button className="btn btn-primary" onClick={() => window.print()}>
-          Salvar PDF / Imprimir
+        <button className="btn btn-primary btn-small" onClick={() => window.print()}>
+          <IconPrint size={18} />
+          Imprimir
         </button>
       </header>
 

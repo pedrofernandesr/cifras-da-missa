@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Modal } from './common';
+import { IconSearch } from './Icons';
 import type { Song } from '../db/types';
 import { useLastUsed, useSongs } from '../db/hooks';
 import { ddmm, matchesSearch, normalizeSearch } from '../lib/format';
@@ -42,11 +43,13 @@ export function SongPicker({
         <button className="list-row" onClick={() => onPick(s)}>
           <span className="list-main">
             <strong>{s.titulo || '(sem título)'}</strong>
-            <small>
-              {s.autor}
-              {s.autor && ' · '}
-              {uso ? `última vez usada: ${ddmm(uso)}` : 'nunca usada'}
-            </small>
+            {(s.autor || uso) && (
+              <small>
+                {s.autor}
+                {s.autor && uso && ' · '}
+                {uso && `usada em ${ddmm(uso)}`}
+              </small>
+            )}
           </span>
           <span className="key-badge">{normalizeKey(s.tomPadrao)}</span>
         </button>
@@ -56,15 +59,21 @@ export function SongPicker({
 
   return (
     <Modal title={`Escolher música · ${blocoNome}`} onClose={onClose} wide>
-      <input
-        className="input search"
-        type="search"
-        placeholder="Buscar por título, autor ou tag…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        autoFocus
-        aria-label="Buscar música"
-      />
+      <label htmlFor="song-picker-search" className="sr-only">
+        Buscar música
+      </label>
+      <div className="search-wrap">
+        <IconSearch size={18} className="search-icon" />
+        <input
+          id="song-picker-search"
+          className="input search"
+          type="search"
+          placeholder="Buscar por título, autor ou tag..."
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          autoFocus
+        />
+      </div>
       <label className="check">
         <input type="checkbox" checked={soDoBloco} onChange={(e) => setSoDoBloco(e.target.checked)} />
         Só músicas com a tag “{tag}”
@@ -85,7 +94,7 @@ export function SongPicker({
               <ul className="list">{outras.map(row)}</ul>
             </>
           )}
-          {!sugeridas.length && !outras.length && <p className="muted">Nenhuma música encontrada. Cadastre na Biblioteca ou em Importar.</p>}
+          {!sugeridas.length && !outras.length && <p className="muted">Nenhuma música encontrada.</p>}
         </>
       )}
     </Modal>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ALL_KEYS, normalizeKey } from '../lib/chords';
 import { CORES_LITURGICAS, COR_HEX, COR_NOME, type CorLiturgica, type InfoLiturgica } from '../lib/liturgia';
 import { onToast } from '../lib/ui';
+import { IconClose, IconMinus, IconPlus } from './Icons';
 
 export function KeySelect({
   value,
@@ -65,11 +66,11 @@ export function Stepper({
       <span>{label}</span>
       <div className="stepper">
         <button type="button" className="btn btn-icon" aria-label={`Diminuir ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
-          −
+          <IconMinus size={18} />
         </button>
         <output aria-live="polite">{format ? format(value) : value}</output>
         <button type="button" className="btn btn-icon" aria-label={`Aumentar ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
-          +
+          <IconPlus size={18} />
         </button>
       </div>
     </div>
@@ -93,7 +94,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         <header className="modal-head">
           <h2>{title}</h2>
           <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="Fechar">
-            ✕
+            <IconClose size={20} />
           </button>
         </header>
         <div className="modal-body">{children}</div>
@@ -173,9 +174,9 @@ export function AutoField({
   );
 }
 
-/** Bolinha da cor litúrgica. Branco sempre recebe borda cinza visível. */
+/** Marcador vertical de cor liturgica estilo fita de missal. */
 export function CorDot({ cor }: { cor: CorLiturgica }) {
-  return <span className={`dot dot-${cor}`} title={`Cor litúrgica: ${COR_NOME[cor]}`} style={{ backgroundColor: COR_HEX[cor] }} />;
+  return <span className={`dot dot-${cor}`} aria-hidden="true" title={`Cor litúrgica: ${COR_NOME[cor]}`} style={{ backgroundColor: COR_HEX[cor] }} />;
 }
 
 /** Selo com tempo litúrgico, cor e observação opcional (ex.: "Advento · roxo" ou "Advento · rosa · Domingo Gaudete"). */
@@ -265,4 +266,12 @@ export function Toaster() {
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
+}
+
+export function LoadingState({ label = 'Carregando...' }: { label?: string }) {
+  return (
+    <div className="loading-state" role="status" aria-live="polite">
+      {label}
+    </div>
+  );
 }

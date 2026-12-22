@@ -12,8 +12,9 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { restrictVertical } from './dndModifiers';
+import { IconGrip } from './Icons';
 
-/** Lista reordenável por arraste (só pela alça ⠿, para não atrapalhar a rolagem no celular). */
+/** Lista reordenavel por arraste (so pela alca lateral, para nao atrapalhar a rolagem no celular). */
 export function SortableList<T extends { id: string }>({
   items,
   onReorder,
@@ -74,7 +75,7 @@ function SortableRow({ id, children }: { id: string; children: (h: DragHandlePro
 export function DragHandle({ handle, label }: { handle: DragHandleProps; label: string }) {
   return (
     <button type="button" className="drag-handle" ref={handle.setActivatorNodeRef} {...handle.attributes} {...handle.listeners} aria-label={`Arrastar ${label}`}>
-      ⠿
+      <IconGrip size={18} />
     </button>
   );
 }

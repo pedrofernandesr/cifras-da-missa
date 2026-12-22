@@ -15,15 +15,23 @@ import ImportarPage from './pages/ImportarPage';
 import ConfigPage from './pages/ConfigPage';
 import ImprimirPage from './pages/ImprimirPage';
 
+const THEME_COLOR: Record<string, string> = {
+  claro: '#F7F7F5',
+  escuro: '#111214',
+  contraste: '#000000',
+};
+
 function Layout() {
   const { pathname } = useLocation();
   const settings = useSettings();
   const telaCheia = /^\/repertorio\/[^/]+\/(tocar|imprimir)/.test(pathname);
-  // Mantém a tela acesa por 5 min (ou o valor configurado) enquanto o app estiver em primeiro plano
+  // Mantem a tela acesa por 5 min (ou o valor configurado) enquanto o app estiver em primeiro plano
   useWakeLock(true, settings.tempoTelaAcesaMin);
 
   useEffect(() => {
     document.documentElement.dataset.tema = settings.tema;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', THEME_COLOR[settings.tema] ?? '#111214');
   }, [settings.tema]);
 
   return (

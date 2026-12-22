@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Modal } from './common';
 import { copyText, nativeShare, openWhatsApp, toast } from '../lib/ui';
 
-/** Opções de compartilhamento de um repertório. */
+/** Opcoes de compartilhamento de um repertorio. */
 export function ShareSheet({
   setlistId,
   texto,
@@ -21,34 +21,47 @@ export function ShareSheet({
     <Modal title="Compartilhar repertório" onClose={onClose}>
       <pre className="share-preview">{texto}</pre>
       <div className="stack">
-        <button className="btn btn-primary btn-block" onClick={() => openWhatsApp(texto)}>
-          Enviar lista pelo WhatsApp
-        </button>
-        {podeNativo && (
-          <button className="btn btn-block" onClick={() => nativeShare(texto, titulo)}>
-            Compartilhar lista…
-          </button>
-        )}
-        <button className="btn btn-block" onClick={async () => toast((await copyText(texto)) ? 'Lista copiada' : 'Não foi possível copiar')}>
-          Copiar lista
-        </button>
-        <hr />
-        <button className="btn btn-block" onClick={() => openWhatsApp(textoLetras)}>
-          Enviar só as letras (cantores) pelo WhatsApp
-        </button>
-        <button className="btn btn-block" onClick={async () => toast((await copyText(textoLetras)) ? 'Letras copiadas' : 'Não foi possível copiar')}>
-          Copiar só as letras
-        </button>
-        <hr />
-        <Link className="btn btn-block" to={`/repertorio/${setlistId}/imprimir?modo=lista`}>
-          PDF: lista com tons
-        </Link>
-        <Link className="btn btn-block" to={`/repertorio/${setlistId}/imprimir?modo=cifras`}>
-          PDF: cifras completas
-        </Link>
-        <Link className="btn btn-block" to={`/repertorio/${setlistId}/imprimir?modo=letra`}>
-          PDF: só letra (cantores)
-        </Link>
+        <div>
+          <h3 className="list-title">Lista</h3>
+          <div className="share-grid">
+            <button className="btn btn-primary" onClick={() => openWhatsApp(texto)}>
+              WhatsApp
+            </button>
+            {podeNativo && (
+              <button className="btn" onClick={() => nativeShare(texto, titulo)}>
+                Compartilhar
+              </button>
+            )}
+            <button className="btn" onClick={async () => toast((await copyText(texto)) ? 'Lista copiada' : 'Não foi possível copiar')}>
+              Copiar
+            </button>
+          </div>
+        </div>
+        <div>
+          <h3 className="list-title">Letra (cantores)</h3>
+          <div className="share-grid">
+            <button className="btn" onClick={() => openWhatsApp(textoLetras)}>
+              WhatsApp
+            </button>
+            <button className="btn" onClick={async () => toast((await copyText(textoLetras)) ? 'Letra copiada' : 'Não foi possível copiar')}>
+              Copiar
+            </button>
+          </div>
+        </div>
+        <div>
+          <h3 className="list-title">PDF</h3>
+          <div className="share-grid">
+            <Link className="btn" to={`/repertorio/${setlistId}/imprimir?modo=lista`}>
+              Lista com tons
+            </Link>
+            <Link className="btn" to={`/repertorio/${setlistId}/imprimir?modo=cifras`}>
+              Cifras
+            </Link>
+            <Link className="btn" to={`/repertorio/${setlistId}/imprimir?modo=letra`}>
+              Letra
+            </Link>
+          </div>
+        </div>
       </div>
     </Modal>
   );

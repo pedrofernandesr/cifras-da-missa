@@ -50,13 +50,16 @@ export function TagPicker({ value, onChange }: { value: string[]; onChange: (v: 
         );
       })}
       <div className="row">
+        <label htmlFor="tag-picker-new" className="sr-only">
+          Nova tag
+        </label>
         <input
+          id="tag-picker-new"
           className="input"
-          placeholder="Nova tag…"
+          placeholder="Nova tag..."
           value={nova}
           onChange={(e) => setNova(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), adicionar())}
-          aria-label="Nova tag"
         />
         <button type="button" className="btn" onClick={adicionar}>
           Adicionar

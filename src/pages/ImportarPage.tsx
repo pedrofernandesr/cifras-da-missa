@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { repo } from '../db';
 import { useSettings, useSong } from '../db/hooks';
 import { KeySelect, Stepper } from '../components/common';
+import { IconChevronLeft } from '../components/Icons';
 import { TagPicker } from '../components/TagPicker';
 import { ChordSheet } from '../components/ChordSheet';
 import { countChords, guessKey, parseImportedText } from '../lib/chordsheet';
@@ -120,7 +121,7 @@ export default function ImportarPage() {
         fonteUrl: fonteUrl.trim() || undefined,
         linkAudio: linkAudio.trim() || undefined,
       });
-      toast('Cifra salva! O tom do ensaio no repertório foi mantido.');
+      toast('Cifra salva');
       navigate(returnTo || `/biblioteca/${songExistente.id}`);
       return;
     }
@@ -145,10 +146,10 @@ export default function ImportarPage() {
       <header className="page-head">
         {returnTo && (
           <Link to={returnTo} className="btn btn-ghost btn-icon" aria-label="Voltar">
-            ‹
+            <IconChevronLeft size={22} />
           </Link>
         )}
-        <h1>{songExistente ? `Colar cifra · ${songExistente.titulo}` : 'Importar cifra'}</h1>
+        <h1 className={returnTo ? 'grow-title' : undefined}>{songExistente ? 'Colar cifra' : 'Importar cifra'}</h1>
         <button className="btn" onClick={colarDaArea}>
           Colar
         </button>
@@ -156,13 +157,13 @@ export default function ImportarPage() {
 
       {songExistente && (
         <div className="alert" role="note">
-          Colando cifra para <strong>{songExistente.titulo}</strong>. O tom lido da cifra será salvo como <b>tom padrão</b> da música, mantendo intacto o <b>tom do ensaio</b> já definido no repertório.
+          Colando em <strong>{songExistente.titulo}</strong>. O tom do repertório será mantido.
         </div>
       )}
 
       <section className="card stack">
         <label className="field">
-          <span>Cole aqui o texto da cifra (aceita “Tom: X”, [Intro], [Refrão] e acordes sobre a letra ou entre colchetes [C])</span>
+          <span>Texto da cifra</span>
           <textarea
             className="input mono-textarea"
             rows={11}
@@ -173,16 +174,19 @@ export default function ImportarPage() {
             spellCheck={false}
           />
         </label>
+        <p className="muted small" style={{ margin: 0 }}>
+          Acordes sobre a letra ou entre colchetes, como [C].
+        </p>
         <div className="row-between small muted">
-          <span>{totalAcordes} acordes identificados</span>
+          <span>{totalAcordes} acordes</span>
           {importado.tomLido ? (
             <span>
-              Tom lido do cabeçalho: <b>{importado.tomLido}</b>
+              Tom lido: <b>{importado.tomLido}</b>
             </span>
           ) : (
             palpite.sugerido && (
               <span>
-                Tom provável: <b>{palpite.sugerido}</b> (1º acorde: {palpite.primeiro}, último: {palpite.ultimo})
+                Tom provável: <b>{palpite.sugerido}</b>
               </span>
             )
           )}
@@ -191,7 +195,7 @@ export default function ImportarPage() {
 
       {normalizado && (
         <section className="card stack">
-          <strong>Pré-visualização (acordes destacados)</strong>
+          <strong>Pré-visualização</strong>
           <ChordSheet text={normalizado} fontSize={settings.fontSizePadrao} />
         </section>
       )}
@@ -206,32 +210,32 @@ export default function ImportarPage() {
           <input className="input" value={autor} onChange={(e) => setAutor(e.target.value)} placeholder="Opcional" />
         </label>
         <div className="row row-wrap">
-          <KeySelect label="Tom da cifra (tomPadrao)" value={tom} original={importado.tomLido ?? palpite.sugerido} onChange={setTomManual} />
+          <KeySelect label="Tom" value={tom} original={importado.tomLido ?? palpite.sugerido} onChange={setTomManual} />
           <Stepper label="Capo" value={capo} onChange={setCapo} format={(v) => (v ? `${v}ª casa` : 'sem')} />
         </div>
         <label className="field">
-          <span>Notas (ex.: “Intro 2x G-D”)</span>
+          <span>Notas</span>
           <input className="input" value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Opcional" />
         </label>
         <div className="field">
-          <span>Tags (momento da missa e tempo litúrgico)</span>
+          <span>Tags</span>
           <TagPicker value={tags} onChange={setTags} />
         </div>
         <label className="field">
-          <span>Link da fonte (site de onde copiou)</span>
-          <input className="input" type="url" inputMode="url" value={fonteUrl} onChange={(e) => setFonteUrl(e.target.value)} placeholder="https://…" />
+          <span>Link da fonte</span>
+          <input className="input" type="url" inputMode="url" value={fonteUrl} onChange={(e) => setFonteUrl(e.target.value)} placeholder="https://..." />
         </label>
         <label className="field">
-          <span>Link de áudio / vídeo (YouTube etc.)</span>
-          <input className="input" type="url" inputMode="url" value={linkAudio} onChange={(e) => setLinkAudio(e.target.value)} placeholder="https://…" />
+          <span>Link de áudio ou vídeo</span>
+          <input className="input" type="url" inputMode="url" value={linkAudio} onChange={(e) => setLinkAudio(e.target.value)} placeholder="https://..." />
         </label>
         <button className="btn btn-primary btn-xl btn-block" onClick={salvar} disabled={!normalizado.trim()}>
-          {songExistente ? 'Salvar cifra na música' : 'Salvar na biblioteca'}
+          {songExistente ? 'Salvar cifra' : 'Salvar na biblioteca'}
         </button>
       </section>
 
       <p className="muted small">
-        No Android (Chrome), com o app instalado, você também pode compartilhar um texto de outro app e escolher <b>Cifras da Missa</b>. No iPhone/iPad, copie e cole o texto aqui.
+        No Android, compartilhe o texto de outro app direto para o Cifras da Missa.
       </p>
     </main>
   );

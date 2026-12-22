@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useLastUsed, useSongs, useTags } from '../db/hooks';
+import { useSongs, useTags } from '../db/hooks';
 import { repo } from '../db';
-import { EmptyState } from '../components/common';
-import { ddmm, matchesSearch } from '../lib/format';
+import { EmptyState, LoadingState } from '../components/common';
+import { IconPlus, IconSearch } from '../components/Icons';
+import { matchesSearch } from '../lib/format';
 import { isSongPendente } from '../lib/display';
 import { normalizeKey } from '../lib/chords';
-import { toast } from '../lib/ui';
 
 export default function BibliotecaPage() {
   const songs = useSongs();
   const tags = useTags() ?? [];
-  const lastUsed = useLastUsed();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [tagFiltro, setTagFiltro] = useState<string>('');
@@ -37,38 +36,30 @@ export default function BibliotecaPage() {
     navigate(`/biblioteca/${s.id}`);
   };
 
-  const excluir = async (id: string, titulo: string) => {
-    const usos = await repo.songs.usageCount(id);
-    const msg = usos
-      ? `Excluir “${titulo}”? Ela também será removida de ${usos} ${usos === 1 ? 'repertório' : 'repertórios'}.`
-      : `Excluir “${titulo}” da biblioteca?`;
-    if (!confirm(msg)) return;
-    await repo.songs.remove(id);
-    toast('Música excluída');
-  };
-
   return (
     <main className="page">
       <header className="page-head">
         <h1>Biblioteca</h1>
-        <div className="row">
-          <Link to="/importar" className="btn">
-            Colar cifra
-          </Link>
-          <button className="btn btn-primary" onClick={nova}>
-            + Nova
-          </button>
-        </div>
+        <button className="btn btn-primary btn-small" onClick={nova}>
+          <IconPlus size={18} />
+          Nova
+        </button>
       </header>
 
-      <input
-        className="input search"
-        type="search"
-        placeholder="Buscar por título, autor ou tag…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label="Buscar na biblioteca"
-      />
+      <label htmlFor="biblioteca-search" className="sr-only">
+        Buscar na biblioteca
+      </label>
+      <div className="search-wrap">
+        <IconSearch size={18} className="search-icon" />
+        <input
+          id="biblioteca-search"
+          className="input search"
+          type="search"
+          placeholder="Buscar por título, autor ou tag..."
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
 
       <div className="chips chips-scroll" role="tablist" aria-label="Filtrar por momento ou tempo">
         <button role="tab" aria-selected={!tagFiltro} className={`chip ${!tagFiltro ? 'sel' : ''}`} onClick={() => setTagFiltro('')}>
@@ -87,10 +78,12 @@ export default function BibliotecaPage() {
         ))}
       </div>
 
-      {songs === undefined ? null : filtradas.length === 0 ? (
+      {songs === undefined ? (
+        <LoadingState />
+      ) : filtradas.length === 0 ? (
         <EmptyState>
           <p>Nenhuma música encontrada.</p>
-          <div className="row">
+          <div className="row row-wrap">
             <Link to="/importar" className="btn btn-primary">
               Importar cifra
             </Link>
@@ -100,43 +93,35 @@ export default function BibliotecaPage() {
           </div>
         </EmptyState>
       ) : (
-        <ul className="cards">
+        <ul className="song-list">
           {filtradas.map((s) => {
-            const uso = lastUsed?.get(s.id);
             const pendente = isSongPendente(s);
+            const tagsVisiveis = s.tags.slice(0, 2);
+            const tagsExtras = s.tags.length - tagsVisiveis.length;
             return (
-              <li key={s.id} className="card song-card">
-                <Link to={`/biblioteca/${s.id}`} className="song-link">
+              <li key={s.id} className="song-row">
+                <Link to={`/biblioteca/${s.id}`} className="song-row-link">
                   <div className="song-main">
                     <div className="row row-wrap">
-                      <strong>{s.titulo || '(sem título)'}</strong>
+                      <span className="song-title">{s.titulo || '(sem título)'}</span>
                       {pendente && <span className="badge-pendente">Cifra pendente</span>}
                     </div>
-                    <small>
-                      {s.autor && `${s.autor} · `}
-                      {s.capo > 0 && `capo ${s.capo} · `}
-                      {uso ? `última vez: ${ddmm(uso)}` : 'nunca usada'}
-                    </small>
-                    {s.tags.length > 0 && (
+                    {s.autor && <span className="song-meta">{s.autor}</span>}
+                    {tagsVisiveis.length > 0 && (
                       <div className="mini-tags">
-                        {s.tags.map((t) => (
+                        {tagsVisiveis.map((t) => (
                           <span key={t} className="mini-tag">
                             {t}
                           </span>
                         ))}
+                        {tagsExtras > 0 && <span className="mini-tag">+{tagsExtras}</span>}
                       </div>
                     )}
                   </div>
-                  <span className="key-badge">{normalizeKey(s.tomPadrao)}</span>
+                  <span className="key-badge" title={`Tom padrão: ${normalizeKey(s.tomPadrao)}${s.capo > 0 ? `, capo ${s.capo}` : ''}`}>
+                    {normalizeKey(s.tomPadrao)}
+                  </span>
                 </Link>
-                <div className="card-actions">
-                  <Link to={`/biblioteca/${s.id}`} className="btn">
-                    Editar
-                  </Link>
-                  <button className="btn btn-danger-ghost" onClick={() => excluir(s.id, s.titulo)}>
-                    Excluir
-                  </button>
-                </div>
               </li>
             );
           })}

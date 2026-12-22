@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSettings, useSong } from '../db/hooks';
 import { repo } from '../db';
 import type { Song } from '../db/types';
-import { AutoField, KeySelect, Stepper } from '../components/common';
+import { AutoField, KeySelect, LoadingState, Stepper } from '../components/common';
+import { IconChevronLeft, IconExternal } from '../components/Icons';
 import { TagPicker } from '../components/TagPicker';
 import { ChordSheet } from '../components/ChordSheet';
 import { normalizeChordSheet } from '../lib/chordsheet';
@@ -20,7 +21,12 @@ export default function EditorMusicaPage() {
   const [aba, setAba] = useState<'editar' | 'ver'>('editar');
   const [tomTeste, setTomTeste] = useState<string>('');
 
-  if (song === undefined) return <main className="page" />;
+  if (song === undefined)
+    return (
+      <main className="page">
+        <LoadingState />
+      </main>
+    );
   if (!song) {
     return (
       <main className="page">
@@ -51,9 +57,9 @@ export default function EditorMusicaPage() {
     <main className="page">
       <header className="page-head">
         <Link to="/biblioteca" className="btn btn-ghost btn-icon" aria-label="Voltar">
-          ‹
+          <IconChevronLeft size={22} />
         </Link>
-        <h1>Editar música</h1>
+        <h1 className="grow-title">Editar música</h1>
         <button className="btn btn-danger-ghost" onClick={excluir}>
           Excluir
         </button>
@@ -61,10 +67,10 @@ export default function EditorMusicaPage() {
 
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={aba === 'editar'} className={`tab ${aba === 'editar' ? 'active' : ''}`} onClick={() => setAba('editar')}>
-          Dados e cifra
+          Editar
         </button>
         <button role="tab" aria-selected={aba === 'ver'} className={`tab ${aba === 'ver' ? 'active' : ''}`} onClick={() => setAba('ver')}>
-          Pré-visualizar
+          Visualizar
         </button>
       </div>
 
@@ -85,11 +91,11 @@ export default function EditorMusicaPage() {
             </div>
             {song.capo > 0 && (
               <p className="muted small">
-                Soa em <b>{song.tomPadrao}</b> · cifra escrita nas formas de <b>{transposeKey(song.tomPadrao, -song.capo)}</b>.
+                Soa em <b>{song.tomPadrao}</b> · formas de <b>{transposeKey(song.tomPadrao, -song.capo)}</b>
               </p>
             )}
             <label className="field">
-              <span>Notas fixas da música (ex.: “Intro 2x G-D”)</span>
+              <span>Notas fixas</span>
               <AutoField value={song.notas} onSave={(notas) => upd({ notas })} placeholder="Aparecem no topo do slide" />
             </label>
           </section>
@@ -102,18 +108,19 @@ export default function EditorMusicaPage() {
               </div>
               <div className="row">
                 <Link className="btn btn-small" to={`/importar?songId=${song.id}&returnTo=${encodeURIComponent(`/biblioteca/${song.id}`)}`}>
-                  Importar / Colar
+                  Colar
                 </Link>
                 <button
                   type="button"
                   className="btn btn-small"
+                  title="Converte [C] em acordes sobre a letra e ajusta espaços"
                   onClick={() => {
                     const norm = normalizeChordSheet(song.conteudo);
                     upd({ conteudo: norm, cifraPendente: !norm.trim() });
                     toast('Cifra normalizada');
                   }}
                 >
-                  Normalizar [C] / espaços
+                  Normalizar
                 </button>
               </div>
             </div>
@@ -135,28 +142,30 @@ export default function EditorMusicaPage() {
           </section>
 
           <section className="card stack">
-            <strong>Tags (momento da missa e tempo litúrgico)</strong>
+            <strong>Tags</strong>
             <TagPicker value={song.tags} onChange={(tags) => upd({ tags })} />
           </section>
 
           <section className="card stack">
             <label className="field">
-              <span>Link da fonte (site de origem)</span>
-              <AutoField type="url" inputMode="url" value={song.fonteUrl ?? ''} onSave={(fonteUrl) => upd({ fonteUrl: fonteUrl.trim() || undefined })} placeholder="https://…" />
+              <span>Link da fonte</span>
+              <AutoField type="url" inputMode="url" value={song.fonteUrl ?? ''} onSave={(fonteUrl) => upd({ fonteUrl: fonteUrl.trim() || undefined })} placeholder="https://..." />
             </label>
             <label className="field">
-              <span>Link de áudio / vídeo (YouTube etc.)</span>
-              <AutoField type="url" inputMode="url" value={song.linkAudio ?? ''} onSave={(linkAudio) => upd({ linkAudio: linkAudio.trim() || undefined })} placeholder="https://…" />
+              <span>Link de áudio ou vídeo</span>
+              <AutoField type="url" inputMode="url" value={song.linkAudio ?? ''} onSave={(linkAudio) => upd({ linkAudio: linkAudio.trim() || undefined })} placeholder="https://..." />
             </label>
             <div className="row row-wrap">
               {isUrl(song.fonteUrl) && (
                 <a className="btn" href={song.fonteUrl} target="_blank" rel="noopener noreferrer">
-                  Abrir fonte ↗
+                  Abrir fonte
+                  <IconExternal size={16} />
                 </a>
               )}
               {isUrl(song.linkAudio) && (
                 <a className="btn" href={song.linkAudio} target="_blank" rel="noopener noreferrer">
-                  Abrir áudio ↗
+                  Abrir áudio
+                  <IconExternal size={16} />
                 </a>
               )}
             </div>

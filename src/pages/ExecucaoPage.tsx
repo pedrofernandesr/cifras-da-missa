@@ -3,9 +3,20 @@ import { Link, useParams } from 'react-router-dom';
 import useEmblaCarousel from 'embla-carousel-react';
 import { repo } from '../db';
 import { useSetlist, useSettings, useSongsByIds } from '../db/hooks';
-import { FONT_MAX, FONT_MIN, type Setlist, type SetlistBloco, type SetlistItem, type Settings, type Song, type Tema } from '../db/types';
+import { DEFAULT_SETTINGS, FONT_MAX, FONT_MIN, type Setlist, type SetlistBloco, type SetlistItem, type Settings, type Song, type Tema } from '../db/types';
 import { ChordSheet } from '../components/ChordSheet';
 import { CorDot } from '../components/common';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconExternal,
+  IconMinus,
+  IconPause,
+  IconPlay,
+  IconPlus,
+  IconSliders,
+  IconSun,
+} from '../components/Icons';
 import { displayInfo, isSongPendente, itemsOrdenados } from '../lib/display';
 import { COR_NOME, liturgiaDaMissa } from '../lib/liturgia';
 import { formatSemitones, normalizeKey, transposeKey } from '../lib/chords';
@@ -131,7 +142,17 @@ function Player({ setlist, songs, settings }: { setlist: Setlist; songs: Map<str
     chipsRef.current?.querySelector('.exec-chip.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [index]);
 
-  const fontSize = atual ? atual.item.fontSize ?? atual.song.fontSizePadrao ?? settings.fontSizePadrao : settings.fontSizePadrao;
+  const [isNarrow, setIsNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < 400);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 399px)');
+    const onChange = () => setIsNarrow(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const defaultFont = isNarrow && settings.fontSizePadrao === DEFAULT_SETTINGS.fontSizePadrao ? 15 : settings.fontSizePadrao;
+
+  const fontSize = atual ? atual.item.fontSize ?? atual.song.fontSizePadrao ?? defaultFont : defaultFont;
   useAutoScroll(slideEls.current[index], playing, settings.velocidadeRolagem, fontSize, () => setPlaying(false));
 
   const blocosBarra = useMemo(() => {
@@ -163,7 +184,7 @@ function Player({ setlist, songs, settings }: { setlist: Setlist; songs: Map<str
     <div className="exec">
       <header className={`exec-top tempo-top-${infoLit.cor}`}>
         <Link to={`/repertorio/${setlist.id}`} className="btn btn-ghost btn-icon" aria-label="Sair do modo execução">
-          ‹
+          <IconChevronLeft size={22} />
         </Link>
         <div className="exec-chips" ref={chipsRef} role="tablist" aria-label="Blocos da missa">
           {blocosBarra.map(({ bloco, primeiro }) => (
@@ -199,7 +220,7 @@ function Player({ setlist, songs, settings }: { setlist: Setlist; songs: Map<str
                     data={s}
                     setlistId={setlist.id}
                     slideIndex={i}
-                    fontSize={s.item.fontSize ?? s.song.fontSizePadrao ?? settings.fontSizePadrao}
+                    fontSize={s.item.fontSize ?? s.song.fontSizePadrao ?? defaultFont}
                     soLetra={settings.soLetra}
                   />
                 ) : (
@@ -213,113 +234,135 @@ function Player({ setlist, songs, settings }: { setlist: Setlist; songs: Map<str
 
       {controles ? (
         <div className="exec-controls" role="toolbar" aria-label="Controles">
-          <div className="ctrl-row">
-            <div className="ctrl-group" aria-label="Tom">
-              <button className="btn btn-icon" onClick={() => upd({ tomNoRepertorio: transposeKey(info.soante, -1) })} aria-label="Baixar meio tom">
-                ♭−
-              </button>
-              <div className="ctrl-key">
-                <strong>{info.soante}</strong>
-                <small>orig. {normalizeKey(atual.song.tomPadrao)}</small>
+          <div className="exec-controls-inner">
+            <div className="ctrl-grid">
+              <div className="ctrl-group" aria-label="Tom">
+                <button className="btn btn-ctrl" onClick={() => upd({ tomNoRepertorio: transposeKey(info.soante, -1) })} aria-label="Baixar meio tom">
+                  <IconMinus size={18} />
+                </button>
+                <div className="ctrl-key">
+                  <strong>{info.soante}</strong>
+                </div>
+                <button className="btn btn-ctrl" onClick={() => upd({ tomNoRepertorio: transposeKey(info.soante, 1) })} aria-label="Subir meio tom">
+                  <IconPlus size={18} />
+                </button>
               </div>
-              <button className="btn btn-icon" onClick={() => upd({ tomNoRepertorio: transposeKey(info.soante, 1) })} aria-label="Subir meio tom">
-                ♯+
-              </button>
-            </div>
-            <div className="ctrl-group" aria-label="Tamanho da fonte">
-              <button className="btn btn-icon" onClick={() => setFont(fontSize - 2)} aria-label="Diminuir fonte">
-                A−
-              </button>
-              <span className="ctrl-val">{fontSize}</span>
-              <button className="btn btn-icon" onClick={() => setFont(fontSize + 2)} aria-label="Aumentar fonte">
-                A+
-              </button>
-            </div>
-          </div>
-          <div className="ctrl-row">
-            <div className="ctrl-group" aria-label="Capo">
-              <button className="btn btn-icon" disabled={info.capo <= 0} onClick={() => upd({ capo: info.capo - 1 })} aria-label="Diminuir capo">
-                −
-              </button>
-              <div className="ctrl-key">
-                <strong>{info.capo ? `Capo ${info.capo}` : 'Sem capo'}</strong>
-                <small>{info.capo ? `forma ${info.forma}` : '\u00a0'}</small>
+              <div className="ctrl-group" aria-label="Tamanho da fonte">
+                <button className="btn btn-ctrl" onClick={() => setFont(fontSize - 2)} aria-label="Diminuir fonte">
+                  <span className="ctrl-font-glyph">A</span>
+                  <IconMinus size={14} />
+                </button>
+                <span className="ctrl-val">{fontSize}</span>
+                <button className="btn btn-ctrl" onClick={() => setFont(fontSize + 2)} aria-label="Aumentar fonte">
+                  <span className="ctrl-font-glyph">A</span>
+                  <IconPlus size={14} />
+                </button>
               </div>
-              <button className="btn btn-icon" disabled={info.capo >= 11} onClick={() => upd({ capo: info.capo + 1 })} aria-label="Aumentar capo">
-                +
+              <div className="ctrl-group" aria-label="Capo">
+                <button className="btn btn-ctrl" disabled={info.capo <= 0} onClick={() => upd({ capo: info.capo - 1 })} aria-label="Diminuir capo">
+                  <IconMinus size={18} />
+                </button>
+                <div className="ctrl-key">
+                  <strong>{info.capo ? `Capo ${info.capo}` : 'Sem capo'}</strong>
+                </div>
+                <button className="btn btn-ctrl" disabled={info.capo >= 11} onClick={() => upd({ capo: info.capo + 1 })} aria-label="Aumentar capo">
+                  <IconPlus size={18} />
+                </button>
+              </div>
+              <div className="ctrl-group" aria-label="Rolagem automática">
+                <button
+                  className="btn btn-ctrl"
+                  onClick={() => repo.settings.update({ velocidadeRolagem: Math.max(1, settings.velocidadeRolagem - 1) })}
+                  aria-label="Rolagem mais lenta"
+                >
+                  <IconMinus size={18} />
+                </button>
+                <button
+                  className={`btn btn-ctrl btn-ctrl-play ${playing ? 'btn-primary' : ''}`}
+                  onClick={() => setPlaying((p) => !p)}
+                  aria-label={playing ? 'Pausar rolagem' : 'Iniciar rolagem automática'}
+                >
+                  {playing ? <IconPause size={16} /> : <IconPlay size={16} />}
+                  <span>Vel {settings.velocidadeRolagem}</span>
+                </button>
+                <button
+                  className="btn btn-ctrl"
+                  onClick={() => repo.settings.update({ velocidadeRolagem: Math.min(10, settings.velocidadeRolagem + 1) })}
+                  aria-label="Rolagem mais rápida"
+                >
+                  <IconPlus size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="ctrl-row ctrl-wrap">
+              <button className={`btn btn-small ${settings.soLetra ? 'btn-primary' : ''}`} aria-pressed={settings.soLetra} onClick={() => repo.settings.update({ soLetra: !settings.soLetra })}>
+                Letra
+              </button>
+              <button
+                className="btn btn-small"
+                onClick={() => repo.settings.update({ tema: temaSeguinte })}
+                title={`Mudar para ${NOME_TEMA[temaSeguinte]}`}
+                aria-label={`Tema: ${NOME_TEMA[settings.tema]}. Mudar para ${NOME_TEMA[temaSeguinte]}`}
+              >
+                Tema
+              </button>
+              {info.diffOriginal !== 0 && (
+                <button className="btn btn-small" onClick={() => upd({ tomNoRepertorio: atual.song.tomPadrao })}>
+                  Tom original
+                </button>
+              )}
+              {isUrl(atual.song.fonteUrl) && (
+                <a className="btn btn-small" href={atual.song.fonteUrl} target="_blank" rel="noopener noreferrer">
+                  Fonte
+                  <IconExternal size={15} />
+                </a>
+              )}
+              {isUrl(atual.song.linkAudio) && (
+                <a className="btn btn-small" href={atual.song.linkAudio} target="_blank" rel="noopener noreferrer">
+                  Áudio
+                  <IconExternal size={15} />
+                </a>
+              )}
+            </div>
+            <div className="ctrl-row">
+              <button className="btn grow" onClick={prev} disabled={index === 0} aria-label="Música anterior">
+                <IconChevronLeft size={18} />
+                Anterior
+              </button>
+              <button className="btn btn-ghost" onClick={() => setControles(false)}>
+                Ocultar
+              </button>
+              <button className="btn grow" onClick={next} disabled={index === slides.length - 1} aria-label="Próxima música">
+                Próxima
+                <IconChevronRight size={18} />
               </button>
             </div>
-            <div className="ctrl-group" aria-label="Rolagem automática">
-              <button
-                className="btn btn-icon"
-                onClick={() => repo.settings.update({ velocidadeRolagem: Math.max(1, settings.velocidadeRolagem - 1) })}
-                aria-label="Rolagem mais lenta"
-              >
-                🐢
-              </button>
-              <button className={`btn btn-icon ${playing ? 'btn-primary' : ''}`} onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pausar rolagem' : 'Iniciar rolagem automática'}>
-                {playing ? '❚❚' : '▶'}
-                <small className="ctrl-sub">{settings.velocidadeRolagem}</small>
-              </button>
-              <button
-                className="btn btn-icon"
-                onClick={() => repo.settings.update({ velocidadeRolagem: Math.min(10, settings.velocidadeRolagem + 1) })}
-                aria-label="Rolagem mais rápida"
-              >
-                🐇
-              </button>
-            </div>
+            <p className="ctrl-hint">
+              {wake.suportado ? (
+                wake.ativo ? (
+                  <>
+                    <IconSun size={15} />
+                    <span>
+                      {settings.tempoTelaAcesaMin > 0
+                        ? `Tela acesa - ${settings.tempoTelaAcesaMin} min`
+                        : 'Tela sempre acesa'}
+                    </span>
+                  </>
+                ) : wake.expirouPorInatividade ? (
+                  'Tela liberada - toque para reativar'
+                ) : (
+                  'Tela pode apagar'
+                )
+              ) : (
+                'Navegador sem suporte para manter a tela acesa'
+              )}
+              {info.diffOriginal !== 0 && ` - ${formatSemitones(info.diffOriginal)}`}
+            </p>
           </div>
-          <div className="ctrl-row ctrl-wrap">
-            <button className={`btn ${settings.soLetra ? 'btn-primary' : ''}`} aria-pressed={settings.soLetra} onClick={() => repo.settings.update({ soLetra: !settings.soLetra })}>
-              Só letra
-            </button>
-            <button className="btn" onClick={() => repo.settings.update({ tema: temaSeguinte })} title={`Mudar para ${NOME_TEMA[temaSeguinte]}`}>
-              Tema: {NOME_TEMA[settings.tema]}
-            </button>
-            {info.diffOriginal !== 0 && (
-              <button className="btn" onClick={() => upd({ tomNoRepertorio: atual.song.tomPadrao })}>
-                Tom original
-              </button>
-            )}
-            {isUrl(atual.song.fonteUrl) && (
-              <a className="btn" href={atual.song.fonteUrl} target="_blank" rel="noopener noreferrer">
-                Abrir fonte ↗
-              </a>
-            )}
-            {isUrl(atual.song.linkAudio) && (
-              <a className="btn" href={atual.song.linkAudio} target="_blank" rel="noopener noreferrer">
-                Abrir áudio ↗
-              </a>
-            )}
-          </div>
-          <div className="ctrl-row">
-            <button className="btn grow" onClick={prev} disabled={index === 0} aria-label="Música anterior">
-              ‹ Anterior
-            </button>
-            <button className="btn btn-ghost" onClick={() => setControles(false)}>
-              Ocultar
-            </button>
-            <button className="btn grow" onClick={next} disabled={index === slides.length - 1} aria-label="Próxima música">
-              Próxima ›
-            </button>
-          </div>
-          <p className="ctrl-hint">
-            {wake.suportado
-              ? wake.ativo
-                ? settings.tempoTelaAcesaMin > 0
-                  ? `☀ Tela acesa (${settings.tempoTelaAcesaMin} min sem toque)`
-                  : '☀ Tela sempre acesa'
-                : wake.expirouPorInatividade
-                  ? 'Tela liberada por inatividade (toque para reativar)'
-                  : 'Tela pode apagar'
-              : 'Este navegador não mantém a tela acesa — ajuste o bloqueio de tela do celular.'}
-            {info.diffOriginal !== 0 && ` · ${formatSemitones(info.diffOriginal)}`}
-          </p>
         </div>
       ) : (
         <button className="exec-fab" onClick={() => setControles(true)} aria-label="Mostrar controles">
-          ⋯
+          <IconSliders size={22} />
         </button>
       )}
     </div>

@@ -3,14 +3,15 @@ import { repo } from '../db';
 import { useBlocosModelo, useSettings } from '../db/hooks';
 import { FONT_MAX, FONT_MIN, type BackupData, type BlocoModelo, type Tema } from '../db/types';
 import { Stepper } from '../components/common';
+import { IconClose } from '../components/Icons';
 import { DragHandle, SortableList } from '../components/Sortable';
 import { downloadFile, toast } from '../lib/ui';
 import { todayISO } from '../lib/format';
 
 const TEMAS: { valor: Tema; nome: string; desc: string }[] = [
-  { valor: 'escuro', nome: 'Escuro', desc: 'Ideal para igreja com pouca luz' },
-  { valor: 'claro', nome: 'Claro', desc: 'Fundo claro para ambientes iluminados' },
-  { valor: 'contraste', nome: 'Alto contraste', desc: 'Preto puro com acordes em amarelo vivo' },
+  { valor: 'escuro', nome: 'Escuro', desc: 'Para pouca luz' },
+  { valor: 'claro', nome: 'Claro', desc: 'Para ambientes iluminados' },
+  { valor: 'contraste', nome: 'Alto contraste', desc: 'Preto e amarelo' },
 ];
 
 export default function ConfigPage() {
@@ -52,7 +53,7 @@ export default function ConfigPage() {
   return (
     <main className="page">
       <header className="page-head">
-        <h1>Configurações</h1>
+        <h1>Ajustes</h1>
       </header>
 
       <div className="alert" role="note">
@@ -95,15 +96,15 @@ export default function ConfigPage() {
         </p>
         <hr />
         <label className="field">
-          <span>Manter tela acesa em primeiro plano</span>
+          <span>Manter tela acesa</span>
           <select
             className="key-select"
             value={settings.tempoTelaAcesaMin}
             onChange={(e) => repo.settings.update({ tempoTelaAcesaMin: Number(e.target.value) })}
           >
-            <option value={5}>Por 5 minutos sem tocar na tela (padrão)</option>
-            <option value={10}>Por 10 minutos sem tocar na tela</option>
-            <option value={0}>Sempre acesa enquanto o app estiver aberto</option>
+            <option value={5}>5 min sem toque (padrão)</option>
+            <option value={10}>10 min sem toque</option>
+            <option value={0}>Sempre acesa</option>
           </select>
         </label>
         <hr />
@@ -113,31 +114,31 @@ export default function ConfigPage() {
             checked={settings.usarRosa}
             onChange={(e) => repo.settings.update({ usarRosa: e.target.checked })}
           />
-          <span>Usar rosa em Gaudete (3º Dom. do Advento) e Laetare (4º Dom. da Quaresma)</span>
+          <span>Rosa em Gaudete e Laetare</span>
         </label>
       </section>
 
       <section className="card stack">
-        <h2>Backup e restauração (JSON)</h2>
+        <h2>Backup</h2>
         <p className="muted small">
-          Exporta todas as músicas, repertórios, blocos e configurações em um arquivo JSON que você pode guardar no Google Drive, WhatsApp ou e-mail.
+          Salva músicas, repertórios e ajustes em um arquivo.
         </p>
         {settings.ultimoBackup && (
-          <p className="muted small">Último backup neste aparelho: {new Date(settings.ultimoBackup).toLocaleString('pt-BR')}</p>
+          <p className="muted small">Último backup: {new Date(settings.ultimoBackup).toLocaleString('pt-BR')}</p>
         )}
         <button className="btn btn-primary btn-block" onClick={exportar}>
-          Exportar backup (JSON)
+          Exportar backup
         </button>
         <hr />
         <div className="field">
-          <span>Ao importar um backup:</span>
+          <span>Ao importar:</span>
           <label className="check">
             <input type="radio" name="modoImport" checked={modoImport === 'mesclar'} onChange={() => setModoImport('mesclar')} />
-            Mesclar com os dados atuais (recomendado)
+            Mesclar (recomendado)
           </label>
           <label className="check">
             <input type="radio" name="modoImport" checked={modoImport === 'substituir'} onChange={() => setModoImport('substituir')} />
-            Substituir tudo pelos dados do arquivo
+            Substituir tudo
           </label>
         </div>
         <input
@@ -148,14 +149,14 @@ export default function ConfigPage() {
           onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])}
         />
         <button className="btn btn-block" onClick={() => fileRef.current?.click()}>
-          Importar backup (JSON)
+          Importar backup
         </button>
       </section>
 
       <section className="card stack">
-        <h2>Modelo da missa (novos repertórios)</h2>
+        <h2>Modelo da missa</h2>
         <p className="muted small">
-          Ative, desative, reordene ou crie blocos personalizados. Novos repertórios nascem com os blocos marcados abaixo, nesta ordem.
+          Blocos marcados entram nos novos repertórios, nesta ordem.
         </p>
         <SortableList items={blocos} onReorder={(l: BlocoModelo[]) => repo.blocos.reorder(l.map((b) => b.id))}>
           {(b, handle) => (
@@ -172,20 +173,23 @@ export default function ConfigPage() {
                   aria-label={`Excluir bloco ${b.nome}`}
                   onClick={() => confirm(`Excluir o bloco personalizado “${b.nome}”?`) && repo.blocos.remove(b.id)}
                 >
-                  ✕
+                  <IconClose size={18} />
                 </button>
               )}
             </div>
           )}
         </SortableList>
         <div className="row">
+          <label htmlFor="config-novo-bloco" className="sr-only">
+            Novo bloco
+          </label>
           <input
+            id="config-novo-bloco"
             className="input"
             placeholder="Novo bloco (ex.: Ação de graças)"
             value={novoBloco}
             onChange={(e) => setNovoBloco(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), criarBloco())}
-            aria-label="Novo bloco"
           />
           <button className="btn" onClick={criarBloco} disabled={!novoBloco.trim()}>
             Criar
